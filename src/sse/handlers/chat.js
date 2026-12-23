@@ -136,11 +136,16 @@ export async function handleChat(request, clientRawRequest = null) {
   if (bypassResponse) return bypassResponse.response || bypassResponse;
 
   // "auto" picks the chain for this task. First model is preferred; the rest
-  // fail over when that account is out of quota. No extra model call.
+  // fail over when that account is out of quota. The decision model (local
+  // Laya by default) picks among the configured task keys; when it doesn't
+  // answer, the local word match decides.
   if (modelStr === "auto" && settings.taskRoutes) {
-    const decision = routeForTask(settings.taskRoutes, extractPromptState(body));
+    const decision = await resolveAutoTaskRoute({
+      body, routes: settings.taskRoutes,
+      routerModel: settings.taskRouterModel, log,
+    });
     if (decision?.models?.length) {
-      log.info("CHAT", `Task route ${decision.task} → ${decision.models.join(" → ")}`);
+      log.info("CHAT", `Task route ${decision.task} (${decision.by}) → ${decision.models.join(" → ")}`);
       return handleComboChat({
         body,
         models: decision.models,
@@ -460,12 +465,34 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
   }
 }
 
+// Default task router: Drew's local Laya decision model (llama.cpp, port
+// 9932, registered as ollama-local with baseUrl in the connection). A combo
+// can override per combo with routerModel; when Laya is down or unregistered,
+// resolveSmartChoice returns null and the word match below decides, exactly
+// as before.
+export const DEFAULT_TASK_ROUTER_MODEL = "ollama-local/laya-q8";
+
+// "auto" model: ask the decision model which task key fits, then fall back
+// to the local word match when it doesn't answer.
+async function resolveAutoTaskRoute({ body, routes, routerModel, log }) {
+  const names = Object.keys(routes || {}).filter((key) => Array.isArray(routes[key]) && routes[key].length);
+  if (names.length > 1) {
+    const route = await resolveSmartChoice({ body, models: names, routerModel: routerModel || DEFAULT_TASK_ROUTER_MODEL, log });
+    const choice = route?.choice;
+    if (choice && names.includes(choice)) {
+      return { task: choice, models: routes[choice], by: "model" };
+    }
+  }
+  const fallback = routeForTask(routes, extractPromptState(body));
+  return fallback ? { ...fallback, by: "words" } : null;
+}
+
 // Ask the router model which task chain fits. Its answer must be one of the
 // rule names. If it doesn't answer, the word match decides.
 async function resolveTaskDecision({ body, rules, routerModel, log }) {
   const names = (Array.isArray(rules) ? rules : []).filter((rule) => rule?.label).map((rule) => rule.label);
   if (names.length > 1) {
-    const route = await resolveSmartChoice({ body, models: names, routerModel, log });
+    const route = await resolveSmartChoice({ body, models: names, routerModel: routerModel || DEFAULT_TASK_ROUTER_MODEL, log });
     const chosen = ruleByName(rules, route?.choice);
     if (chosen) return { ...chosen, by: "model" };
   }

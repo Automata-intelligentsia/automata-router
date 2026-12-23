@@ -159,6 +159,12 @@ export default {
     { id: "laya:421m-english-bf16",               name: "Laya 421M English (BF16)",              kind: "embedding", dimensions: 1024 },
     { id: "laya:322m-multilingual-bf16",          name: "Laya 322M Multilingual (BF16)",         kind: "embedding", dimensions: 1024 },
     { id: "laya:421m-typed-decisions-bf16",       name: "Laya 421M Decisions (BF16)",            kind: "embedding", dimensions: 1024 },
+
+    // Decision models served by a local llama.cpp server (not Ollama proper —
+    // this entry is the generic local-OpenAI-compatible lane). laya-q8 is the
+    // alias used by Drew's Laya-Q8_0 server on 127.0.0.1:9932; the systemone
+    // base URL comes from the connection's providerSpecificData.baseUrl.
+    { id: "laya-q8", name: "Laya Q8 (llama.cpp decisions)", kind: "systemone" },
   ],
   serviceKinds: ["llm", "systemone", "tts", "embedding"],
   systemoneConfig: {
