@@ -16,21 +16,20 @@
 .fonts-loaded .material-symbols-outlined { opacity: 1; transition: opacity .12s ease-out; }
 
 /* ============================================================
-   9Router palette — adopted from 9remote_private/web
-   Brand orange (dark) / soft coral (light), neutral warm bases
+   Automata Router — midnight blue and gold
+   Tokens from automataintel.com: slate blue, deep navy, muted gold
    ============================================================ */
 :root {
-  /* Brand scale (light) - centered on #e56a4a */
-  --color-brand-50: #fff2ed;
-  --color-brand-100: #ffe1d6;
-  --color-brand-200: #ffc7b3;
-  --color-brand-300: #e56a4a;
-  --color-brand-400: #ea7855;
-  --color-brand-500: #e56a4a;
-  --color-brand-600: #e56a4a;
-  --color-brand-700: #c24a2f;
-  --color-brand-800: #a64027;
-  --color-brand-900: #7a2f1d;
+  --color-brand-50: #f6f1e4;
+  --color-brand-100: #ead9b0;
+  --color-brand-200: #d8c089;
+  --color-brand-300: #c6a45a;
+  --color-brand-400: #b8934a;
+  --color-brand-500: #a78645;
+  --color-brand-600: #a78645;
+  --color-brand-700: #8c7038;
+  --color-brand-800: #6f582c;
+  --color-brand-900: #4e3d1e;
 
   /* Primary (legacy alias for backward compat with existing components) */
   --color-primary: var(--color-brand-600);
@@ -80,37 +79,37 @@
 }
 
 .dark {
-  /* Brand scale (dark) - centered on #e56a4a, same as light for consistency */
-  --color-brand-50: #fff2ed;
-  --color-brand-100: #ffe1d6;
-  --color-brand-200: #ffc7b3;
-  --color-brand-300: #e56a4a;
-  --color-brand-400: #ea7855;
-  --color-brand-500: #e56a4a;
-  --color-brand-600: #e56a4a;
-  --color-brand-700: #c24a2f;
-  --color-brand-800: #a64027;
-  --color-brand-900: #7a2f1d;
+  /* Gold scale on midnight blue */
+  --color-brand-50: #f6f1e4;
+  --color-brand-100: #ead9b0;
+  --color-brand-200: #d8c089;
+  --color-brand-300: #c6a45a;
+  --color-brand-400: #b8934a;
+  --color-brand-500: #a78645;
+  --color-brand-600: #a78645;
+  --color-brand-700: #8c7038;
+  --color-brand-800: #6f582c;
+  --color-brand-900: #4e3d1e;
 
   --color-primary: var(--color-brand-600);
   --color-primary-hover: var(--color-brand-700);
   --lg-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   /* Surfaces (dark - Claude-like neutral warm) */
-  --color-bg: #1a1a1a;
-  --color-bg-alt: #1F1F1E;
-  --color-surface: #262626;
-  --color-surface-2: rgba(255, 255, 255, 0.07);
-  --color-surface-3: rgba(255, 255, 255, 0.12);
-  --color-sidebar: rgba(30, 30, 30, 0.85);
+  --color-bg: #21385b;
+  --color-bg-alt: #1a2e4d;
+  --color-surface: #102449;
+  --color-surface-2: rgba(246, 241, 228, 0.07);
+  --color-surface-3: rgba(246, 241, 228, 0.12);
+  --color-sidebar: rgba(16, 36, 73, 0.9);
 
-  --color-border: rgba(255, 255, 255, 0.09);
-  --color-border-subtle: rgba(255, 255, 255, 0.06);
+  --color-border: rgba(167, 134, 69, 0.35);
+  --color-border-subtle: rgba(246, 241, 228, 0.08);
 
-  --color-text: #ededed;
-  --color-text-main: #ededed;
-  --color-text-muted: #9ca3af;
-  --color-text-subtle: #6b7280;
+  --color-text: #f3eee4;
+  --color-text-main: #f3eee4;
+  --color-text-muted: #d9cba8;
+  --color-text-subtle: #b7aa90;
 
   --color-danger: #f87171;
   --color-success: #22c55e;
@@ -832,13 +831,11 @@ button:disabled,
 }
 .dark .lg-stage {
   background-image:
-    radial-gradient(90% 70% at 12% -8%, rgba(255, 176, 92, 0.15), transparent 60%),
-    radial-gradient(80% 62% at 100% 0%, rgba(255, 255, 255, 0.06), transparent 55%),
-    radial-gradient(70% 55% at 45% 112%, rgba(45, 212, 191, 0.10), transparent 62%),
-    url("/backgrounds/wallpaper-dark.svg"),
-    linear-gradient(160deg, #1c1c1e 0%, #1a1a1a 60%, #18181a 100%);
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
-  background-size: auto, auto, auto, 460px 460px, auto;
+    radial-gradient(90% 70% at 12% -8%, rgba(167, 134, 69, 0.22), transparent 60%),
+    radial-gradient(80% 62% at 100% 0%, rgba(246, 241, 228, 0.06), transparent 55%),
+    linear-gradient(160deg, #102449 0%, #21385b 60%, #1a2e4d 100%);
+  background-repeat: no-repeat;
+  background-size: auto;
 }
 
 /* Poster light: the soft room-light that moves behind the glass. */

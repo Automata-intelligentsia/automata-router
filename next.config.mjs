@@ -107,6 +107,10 @@ const nextConfig = {
       {
         source: "/v1",
         destination: "/api/v1"
+      },
+      {
+        source: "/memory",
+        destination: "/api/v1/memory"
       }
     ];
   }

@@ -11,12 +11,12 @@ import Footer from "./components/Footer";
 export default function LandingPage() {
   const router = useRouter();
   return (
-    <div className="relative text-white font-sans overflow-x-hidden antialiased selection:bg-[#e56a4a] selection:text-white">
+    <div className="relative text-white font-sans overflow-x-hidden antialiased selection:bg-[#a78645] selection:text-white">
       {/* Animated Background */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none bg-[#1a1a1a]">
         {/* Grid pattern */}
         <div className="absolute inset-0 opacity-[0.06]" style={{
-          backgroundImage: `linear-gradient(to right, #e56a4a 1px, transparent 1px), linear-gradient(to bottom, #e56a4a 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(to right, #a78645 1px, transparent 1px), linear-gradient(to bottom, #a78645 1px, transparent 1px)`,
           backgroundSize: '50px 50px'
         }}></div>
         
@@ -49,7 +49,7 @@ export default function LandingPage() {
         
         {/* CTA Section */}
         <section className="py-32 px-6 relative overflow-hidden">
-          <div className="absolute inset-0 bg-linear-to-t from-[#e56a4a]/5 to-transparent pointer-events-none"></div>
+          <div className="absolute inset-0 bg-linear-to-t from-[#a78645]/5 to-transparent pointer-events-none"></div>
           <div className="max-w-4xl mx-auto text-center relative z-10">
             <h2 className="text-4xl md:text-5xl font-semibold mb-6">Ready to Simplify Your AI Infrastructure?</h2>
             <p className="text-xl text-white/60 mb-10 max-w-2xl mx-auto">
@@ -58,7 +58,7 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <button 
                 onClick={() => router.push("/dashboard")}
-                className="w-full sm:w-auto h-14 px-10 rounded-lg bg-[#e56a4a] hover:bg-[#c24a2f] text-white text-lg font-bold transition-all shadow-[var(--shadow-soft)]"
+                className="w-full sm:w-auto h-14 px-10 rounded-lg bg-[#a78645] hover:bg-[#8c7038] text-white text-lg font-bold transition-all shadow-[var(--shadow-soft)]"
               >
                 Start Free
               </button>
