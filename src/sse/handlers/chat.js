@@ -28,6 +28,9 @@ import { updateProviderCredentials, checkAndRefreshToken } from "../services/tok
 import { getProjectIdForConnection } from "open-sse/services/projectId.js";
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
 import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels } from "../services/keyAccess.js";
+import { routeForTask } from "@/lib/routing/taskRouter.js";
+import { matchTask, ruleByName } from "@/lib/routing/taskRules.js";
+import { extractPromptState } from "open-sse/services/systemoneRouter.js";
 import { resolveSmartChoice } from "../services/systemoneRouter.js";
 import { detectClientTool } from "open-sse/utils/clientDetector.js";
 import { CLAUDE_COMPACT_HEADER, CLAUDE_COMPACT_TRIGGERS, isValidClaudeCompactModel } from "@/shared/constants/cliTools.js";
@@ -132,6 +135,23 @@ export async function handleChat(request, clientRawRequest = null) {
   const bypassResponse = handleBypassRequest(body, modelStr, userAgent, !!settings.ccFilterNaming);
   if (bypassResponse) return bypassResponse.response || bypassResponse;
 
+  // "auto" picks the chain for this task. First model is preferred; the rest
+  // fail over when that account is out of quota. No extra model call.
+  if (modelStr === "auto" && settings.taskRoutes) {
+    const decision = routeForTask(settings.taskRoutes, extractPromptState(body));
+    if (decision?.models?.length) {
+      log.info("CHAT", `Task route ${decision.task} → ${decision.models.join(" → ")}`);
+      return handleComboChat({
+        body,
+        models: decision.models,
+        handleSingleModel: (nextBody, nextModel) => handleSingleModelChat(nextBody, nextModel, clientRawRequest, request, apiKey),
+        log,
+        comboName: `task:${decision.task}`,
+        comboStrategy: "fallback",
+      });
+    }
+  }
+
   const requiredCapabilities = detectRequiredCapabilities(body);
 
   // Check if model is a combo (has multiple models with fallback)
@@ -142,7 +162,18 @@ export async function handleChat(request, clientRawRequest = null) {
     const comboSpecificStrategy = comboStrategies[modelStr]?.fallbackStrategy;
     const comboStrategy = comboSpecificStrategy || settings.comboStrategy || "fallback";
     const augmentedModels = await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter(comboModels, requiredCapabilities, settings), comboModels);
-    const adapterAdded = augmentedModels.filter((m) => !comboModels.includes(m));
+    let modelsForCombo = augmentedModels;
+    if (comboStrategy === "task") {
+      const rules = comboStrategies[modelStr]?.taskRules;
+      const decision = await resolveTaskDecision({
+        body, rules, routerModel: comboStrategies[modelStr]?.routerModel, log,
+      });
+      if (decision?.models?.length) {
+        log.info("CHAT", `Combo "${modelStr}" task ${decision.task} (${decision.by}) → ${decision.models.join(" → ")}`);
+        modelsForCombo = decision.models;
+      }
+    }
+    const adapterAdded = modelsForCombo.filter((m) => !comboModels.includes(m));
 
     if (comboStrategy === "fusion") {
       log.info("CHAT", `Combo "${modelStr}" with ${comboModels.length} models (strategy: fusion)`);
@@ -166,17 +197,17 @@ export async function handleChat(request, clientRawRequest = null) {
 
     const comboStickyLimit = settings.comboStickyRoundRobinLimit;
     const comboCfg = comboStrategies[modelStr] || {};
-    log.info("CHAT", `Combo "${modelStr}" with ${augmentedModels.length} models (strategy: ${comboStrategy}, sticky: ${comboStickyLimit})`);
+    log.info("CHAT", `Combo "${modelStr}" with ${modelsForCombo.length} models (strategy: ${comboStrategy}, sticky: ${comboStickyLimit})`);
     return handleComboChat({
       body,
-      models: augmentedModels,
+      models: modelsForCombo,
       handleSingleModel: withCapacityAdapterStripping(
         (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey),
         adapterAdded
       ),
       log,
       comboName: modelStr,
-      comboStrategy,
+      comboStrategy: comboStrategy === "task" ? "fallback" : comboStrategy,
       comboStickyLimit,
       sessionId,
       smartPolicy: comboCfg.smartPolicy || "smart",
@@ -427,4 +458,17 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
 
     return result.response;
   }
+}
+
+// Ask the router model which task chain fits. Its answer must be one of the
+// rule names. If it doesn't answer, the word match decides.
+async function resolveTaskDecision({ body, rules, routerModel, log }) {
+  const names = (Array.isArray(rules) ? rules : []).filter((rule) => rule?.label).map((rule) => rule.label);
+  if (names.length > 1) {
+    const route = await resolveSmartChoice({ body, models: names, routerModel, log });
+    const chosen = ruleByName(rules, route?.choice);
+    if (chosen) return { ...chosen, by: "model" };
+  }
+  const fallback = matchTask(rules, extractPromptState(body));
+  return fallback ? { ...fallback, by: "words" } : null;
 }

@@ -52,6 +52,7 @@ const STRATEGY_OPTIONS = [
   { value: "fallback", label: "Fallback — try in order" },
   { value: "round-robin", label: "Round Robin — rotate" },
   { value: "smart", label: "Smart Router — System One" },
+  { value: "task", label: "Task routing — your rules" },
   { value: "fusion", label: "Fusion — panel + judge" },
 ];
 
@@ -666,6 +667,37 @@ function getRouterModelStatus(routerModel, activeProviders) {
   return { ready: false, label: "Not configured", providerId };
 }
 
+function TaskRulesEditor({ rules, onChange }) {
+  const [label, setLabel] = useState("");
+  const [pattern, setPattern] = useState("");
+  const [models, setModels] = useState("");
+
+  function add() {
+    const chain = models.split(",").map((m) => m.trim()).filter(Boolean);
+    if (!label.trim() || chain.length === 0) return;
+    onChange([...rules, { id: label.trim().toLowerCase().replace(/\s+/g, "-"), label: label.trim(), pattern: pattern.trim(), models: chain }]);
+    setLabel(""); setPattern(""); setModels("");
+  }
+
+  return (
+    <div className="mt-2 flex flex-col gap-1.5">
+      {rules.map((rule, index) => (
+        <div key={rule.id || index} className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="text-text-main">{rule.label}: {rule.pattern || "default"} → {rule.models.join(" → ")}</span>
+          <button type="button" onClick={() => onChange(rules.filter((_, i) => i !== index))} className="text-text-muted hover:text-red-500">Remove</button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-1">
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="name" className="w-20 rounded border border-border bg-transparent px-1.5 py-0.5 text-[11px]" />
+        <input value={pattern} onChange={(e) => setPattern(e.target.value)} placeholder="words, comma separated" className="w-36 rounded border border-border bg-transparent px-1.5 py-0.5 text-[11px]" />
+        <input value={models} onChange={(e) => setModels(e.target.value)} placeholder="model, failover" className="w-36 rounded border border-border bg-transparent px-1.5 py-0.5 text-[11px]" />
+        <button type="button" onClick={add} className="rounded border border-border px-2 py-0.5 text-[11px] text-text-main">Add rule</button>
+      </div>
+      <p className="text-[10px] text-text-muted">Leave the words empty to make the default chain. First matching rule wins.</p>
+    </div>
+  );
+}
+
 function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect }) {
   const [showJudgeSelect, setShowJudgeSelect] = useState(false);
   const [showRouterSelect, setShowRouterSelect] = useState(false);
@@ -675,6 +707,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
   const routerModel = strategy.routerModel || "";
   const isFusion = current === "fusion";
   const isSmart = current === "smart";
+  const isTask = current === "task";
   // The synced catalog is server-only, so resolving here would fall back to the
   // generic patterns and under-report the limits. getCaps carries the server's
   // answer for /api/models.
@@ -797,6 +830,25 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                 </div>
               );
             })()}
+            {isTask && (
+              <div className="mt-2 flex flex-col gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-text-muted">Decided by</span>
+                  <button
+                    onClick={() => setShowRouterSelect(true)}
+                    className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
+                    title="The model that reads the request and picks a task chain"
+                  >
+                    <span className="material-symbols-outlined text-[13px]">psychology</span>
+                    <span className="truncate">{routerModel || `${translate("Auto")} — oc/jev-1.13-free`}</span>
+                  </button>
+                </div>
+                <TaskRulesEditor
+                  rules={strategy.taskRules || []}
+                  onChange={(taskRules) => onSetStrategy({ taskRules })}
+                />
+              </div>
+            )}
           </div>
         </div>
 
